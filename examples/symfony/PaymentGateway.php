@@ -9,6 +9,7 @@ use IWD\PaymentSdk\Payment;
 use IWD\PaymentSdk\PaymentClient;
 use IWD\PaymentSdk\PaymentList;
 use IWD\PaymentSdk\PaymentStatus;
+use IWD\PaymentSdk\WebhookResponse;
 use Psr\Log\LoggerInterface;
 use Symfony\Contracts\HttpClient\Exception\HttpExceptionInterface;
 use Symfony\Contracts\HttpClient\Exception\TransportExceptionInterface;
@@ -53,6 +54,15 @@ final readonly class PaymentGateway
             operation: 'search',
             userId: null,
             request: fn (): PaymentList => $this->paymentClient->payments($references, $status, $updatedSince, $page, $size),
+        );
+    }
+
+    public function submitYooKassaWebhook(string $payload): WebhookResponse
+    {
+        return $this->call(
+            operation: 'webhook',
+            userId: null,
+            request: fn (): WebhookResponse => $this->paymentClient->submitYooKassaWebhook($payload),
         );
     }
 

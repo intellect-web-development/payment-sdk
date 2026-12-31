@@ -23,6 +23,7 @@ final readonly class PaymentClient
 {
     public const int REFERENCE_MAX_LENGTH = 64;
     public const int PAGE_SIZE_MAX = 100;
+    public const int WEBHOOK_TIMEOUT_SECONDS = 10;
 
     public function __construct(
         private HttpClientInterface $httpClient,
@@ -112,6 +113,34 @@ final readonly class PaymentClient
         return new PaymentList(
             items: array_map($this->mapPayment(...), array_values($data['items'])),
             totalCount: (int) $data['totalCount'],
+        );
+    }
+
+    /**
+     * Передаёт сырое уведомление ЮKassa в Payment и возвращает фактический HTTP-ответ сервиса.
+     *
+     * Ответы 4xx/5xx не преобразуются в исключения: вызывающая сторона сама решает,
+     * проксировать ли статус дальше. Транспортные ошибки и таймаут пробрасываются.
+     */
+    public function submitYooKassaWebhook(string $payload): WebhookResponse
+    {
+        $response = $this->httpClient->request('POST', rtrim($this->baseUrl, '/') . '/api/sdk/webhook/yookassa', [
+            'headers' => [
+                'Authorization' => 'Bearer ' . $this->token,
+                'Content-Type' => 'application/json',
+                'Accept' => 'application/json',
+            ],
+            'body' => $payload,
+            'timeout' => self::WEBHOOK_TIMEOUT_SECONDS,
+            'max_duration' => self::WEBHOOK_TIMEOUT_SECONDS + 2,
+            'max_redirects' => 0,
+        ]);
+        $headers = $response->getHeaders(false);
+
+        return new WebhookResponse(
+            statusCode: $response->getStatusCode(),
+            body: $response->getContent(false),
+            contentType: $headers['content-type'][0] ?? 'application/json',
         );
     }
 

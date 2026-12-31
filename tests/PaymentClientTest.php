@@ -133,6 +133,40 @@ final class PaymentClientTest extends TestCase
         $this->client('{}', 502)->createPayment(userId: 1, reference: 'r', amount: '1', description: 'd', receiptEmail: 'a@b.c');
     }
 
+    public function testSubmitYooKassaWebhookPostsRawPayloadAndReturnsPaymentResponse(): void
+    {
+        $payload = '{"type":"notification","event":"payment.succeeded","object":{"id":"external-id"}}';
+        $result = $this->client('{"message":"Illegal webhook"}', 400)->submitYooKassaWebhook($payload);
+
+        self::assertSame('POST', $this->captured['method']);
+        self::assertSame('http://payment.test/api/sdk/webhook/yookassa', $this->captured['url']);
+        self::assertSame($payload, $this->captured['body']);
+        self::assertContains('Authorization: Bearer jwt-token', $this->captured['headers']);
+        self::assertContains('Content-Type: application/json', $this->captured['headers']);
+        self::assertContains('Accept: application/json', $this->captured['headers']);
+        self::assertSame(400, $result->statusCode);
+        self::assertSame('{"message":"Illegal webhook"}', $result->body);
+        self::assertSame('application/json', $result->contentType);
+    }
+
+    public function testSubmitYooKassaWebhookKeepsServerErrorResponse(): void
+    {
+        $result = $this->client('{"messages":["internal"]}', 503)->submitYooKassaWebhook('{}');
+
+        self::assertSame(503, $result->statusCode);
+        self::assertSame('{"messages":["internal"]}', $result->body);
+    }
+
+    public function testSubmitYooKassaWebhookPropagatesTransportError(): void
+    {
+        $httpClient = new MockHttpClient(static function (): never {
+            throw new \Symfony\Component\HttpClient\Exception\TransportException('Payment is unavailable');
+        });
+
+        $this->expectException(\Symfony\Component\HttpClient\Exception\TransportException::class);
+        (new PaymentClient($httpClient, 'http://payment.test', 'jwt-token'))->submitYooKassaWebhook('{}');
+    }
+
     private function client(string $body, int $status = 200): PaymentClient
     {
         $this->captured = [];

@@ -46,6 +46,9 @@ $client->payments(references: [$accountUuid], status: PaymentStatus::Succeeded, 
 | `createPayment` | `POST /payments` | `userId`, `reference`, `amount`, `description`, `receiptEmail` | `Payment`, 201 |
 | `payment` | `GET /payments/{uuid}` | | `Payment`, 404 — нет такого платежа |
 | `payments` | `GET /payments` | `references` (через запятую), `status`, `updatedSince`, `page`, `size` | `{"items": [Payment], "totalCount": n}` |
+| `submitYooKassaWebhook` | `POST /webhook/yookassa` | сырое JSON-уведомление ЮKassa | `WebhookResponse`: `statusCode`, `body`, `contentType`; HTTP-статус не преобразуется в исключение |
+
+`submitYooKassaWebhook()` нужен продукту, который принимает публичный вебхук ЮKassa у себя и синхронно передаёт его в Payment через SDK. Если сервис недоступен или не ответил за 10 секунд, SDK пробрасывает транспортное исключение; продукт отвечает ЮKassa не-2xx, чтобы она повторила доставку позже.
 
 ## Примеры wiring
 
