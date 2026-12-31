@@ -1,7 +1,7 @@
 # Фрагмент Resource/config/services/messenger.yaml продукта.
 # Приём адресных событий Payment: очередь `{slug}.payment` объявляет продукт и привязывает её к exchange `payment.events`
-# только со своим кодом (binding key = APP_SLUG). Чужие события в неё не попадают.
-# Замените `my-product` на APP_SLUG продукта. Payment команд от продукта не принимает, поэтому транспорта для отправки нет.
+# только со своим кодом Customer (binding key = PLATFORM_CUSTOMER_CODE). Чужие события в неё не попадают.
+# Замените `my-product` на код Customer установки (PLATFORM_CUSTOMER_CODE), не на APP_SLUG продукта. Payment команд от продукта не принимает, поэтому транспорта для отправки нет.
 
 framework:
     messenger:
@@ -17,8 +17,8 @@ framework:
                         name: payment.events
                         type: direct
                     queues:
-                        my-product.payment:
-                            binding_keys: ['my-product']
+                        '%env(PLATFORM_CUSTOMER_CODE)%.payment':
+                            binding_keys: ['%env(PLATFORM_CUSTOMER_CODE)%']
         routing: { }
 
 # Классы сообщений (IWD\PaymentSdk\Message\Event\*) лежат в vendor и автоконфигурацию не проходят:

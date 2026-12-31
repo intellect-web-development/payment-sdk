@@ -35,7 +35,7 @@ $client->payments(references: [$accountUuid], status: PaymentStatus::Succeeded, 
 
 Сервис публикует тонкие адресные события (routing key = код вашей системы) в exchange `payment.events`: `payment.event.paymentSucceeded`, `payment.event.paymentCanceled`, `payment.event.paymentRefunded`. Поля: `paymentUuid`, `integrationSystemCode`. Классы — `IWD\PaymentSdk\Message\Event\*`. Доставка at-least-once: обработчик идемпотентен. Данные платежа берите через `payment()`.
 
-Очередь `{slug}.payment` объявляет продукт: см. `examples/symfony/messenger.yaml`.
+Очередь `{customer_code}.payment` (`customer_code` = `PLATFORM_CUSTOMER_CODE` установки) объявляет продукт: см. `examples/symfony/messenger.yaml`.
 
 ## HTTP-контракт
 
